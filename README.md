@@ -1,6 +1,6 @@
 # Aapan
 
-A responsive neighborhood-shopping application built with Django, SQLite, HTML, CSS, and JavaScript.
+Aapan is an e-commerce application focused on neighborhood shopping, built with Django, SQLite, HTML, CSS, and JavaScript.
 
 ## Run locally
 
