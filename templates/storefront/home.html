@@ -1,0 +1,150 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6f7f2" />
+    <meta name="description" content="Shop your neighborhood with Aapan — discover local stores, compare prices, and get it delivered." />
+    <title>{% if category_page %}{{ category_page }} · Aapan{% else %}Aapan — Your neighborhood, in one place{% endif %}</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{% static 'aapan/styles.css' %}" />
+  </head>
+  <body data-authenticated="{{ request.user.is_authenticated|yesno:'true,false' }}" data-shopper-key="{% if request.user.is_authenticated %}{{ request.user.pk }}{% else %}guest{% endif %}" data-account-type="{{ account_type }}" data-seller-approved="{{ is_seller_approved|yesno:'true,false' }}" data-open-checkout="{{ open_checkout|yesno:'true,false' }}" data-dashboard="{% if show_seller_workspace %}seller{% elif show_admin_workspace %}admin{% else %}shop{% endif %}" data-category-page="{{ category_page|default:'' }}">
+    <div class="announcement"><span>✦</span> Shop local, feel good. Free delivery on orders over Rs. 2,000 <span class="announcement-code">THIS WEEK</span></div>
+    <header class="site-header">
+      <a class="brand" href="#" aria-label="Aapan home"><span class="brand-mark">a</span><span>aapan<span class="brand-period">.</span></span></a>
+      <div class="location"><span class="location-pin">⌖</span><span><small>Delivering to</small><strong>Kathmandu, Nepal</strong></span><button class="location-chevron" aria-label="Change location">⌄</button></div>
+      <form class="search" id="search-form"><span class="search-icon">⌕</span><input id="search-input" type="search" placeholder="Search products, shops, brands..." autocomplete="off" /><kbd>⌘ K</kbd><button aria-label="Search">Search</button></form>
+      <nav class="header-actions" aria-label="Main actions">
+        {% if request.user.is_authenticated %}
+        <a class="icon-action account-action" href="{% url 'account_profile' %}"><span class="action-icon">♙</span><span>{{ request.user.first_name|default:'Account' }}</span></a>
+        {% else %}
+        <a class="icon-action account-action" href="{% url 'sign_in' %}"><span class="action-icon">♙</span><span>Sign in</span></a>
+        {% endif %}
+        <button class="icon-action wishlist-action" id="wishlist-button" aria-label="Open wishlist"><span class="action-icon"><svg class="ui-icon heart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z" /></svg></span><span>Wishlist</span><i id="wishlist-count" class="action-count hidden">0</i></button>
+        <button class="icon-action cart-action" id="cart-button" aria-label="Open shopping cart"><span class="action-icon"><svg class="ui-icon cart-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="21" r="1.25" /><circle cx="19" cy="21" r="1.25" /><path d="M2 3h2l2.7 12.2a2 2 0 0 0 2 1.6h9.5a2 2 0 0 0 2-1.6L22 8H5" /></svg></span><span>Cart</span><i id="cart-count" class="action-count">0</i></button>
+      </nav>
+    </header>
+    <nav class="category-nav" id="category-nav" aria-label="Shop departments">
+      <div class="category-nav-inner">
+        <button class="department-trigger" data-category="All"><span>☷</span> All departments <span>⌄</span></button>
+        <a class="department-link" href="{% url 'category' 'groceries' %}">Groceries</a><a class="department-link" href="{% url 'category' 'home-living' %}">Home &amp; Living</a><a class="department-link" href="{% url 'category' 'fashion' %}">Fashion</a><a class="department-link" href="{% url 'category' 'beauty' %}">Beauty &amp; care</a><a class="department-link" href="{% url 'category' 'electronics' %}">Electronics</a><a class="department-link" href="{% url 'category' 'gifts' %}">Gifts &amp; crafts</a>
+        <button id="map-nav-button" type="button"><span>⌖</span> Shop map</button>
+        {% if request.user.is_authenticated %}
+          {% if account_type == 'seller' %}
+        <a id="seller-link" class="seller-link" href="{% url 'seller_dashboard' %}">Seller workspace <span>↗</span></a>
+          {% else %}
+        <a id="seller-link" class="seller-link" href="{% url 'become_seller' %}">Sell on Aapan <span>↗</span></a>
+          {% endif %}
+        {% else %}
+        <a id="seller-link" class="seller-link" href="{% url 'sign_up' %}?account_type=seller&amp;next=/seller/">Sell on Aapan <span>↗</span></a>
+        {% endif %}
+        {% if request.user.is_staff %}<a id="admin-link" class="admin-link" href="{% url 'marketplace_admin' %}">Admin <span>↗</span></a>{% endif %}
+      </div>
+    </nav>
+    <main>
+      <section id="shop-view">
+        <div class="hero-wrap">
+          <div class="hero">
+            <div class="hero-copy">
+              <div class="eyebrow"><span class="eyebrow-dot"></span> GOOD THINGS, CLOSE BY</div>
+              <h1>Your neighborhood,<br />in <em>one place.</em></h1>
+              <p>Discover the little shops that make your neighborhood special. Great finds, fair prices, right around the corner.</p>
+              <div class="hero-buttons"><button class="button button-dark" id="explore-button">Explore local shops <span>↗</span></button><span class="hero-note"><span class="avatar-stack"><i>🌿</i><i>🧺</i><i>🏺</i></span> Loved by 2,400+ local shoppers</span></div>
+              <div class="hero-stats"><div><strong>120<span>+</span></strong><small>local shops</small></div><div><strong>4.9<span>/5</span></strong><small>average rating</small></div><div><strong>Same day</strong><small>neighborhood delivery</small></div></div>
+            </div>
+            <div class="hero-art" aria-label="A curated collection of local goods">
+              <div class="hero-image hero-image-main"><img src="https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?auto=format&fit=crop&w=1050&q=85" alt="Fresh produce and local market goods" /></div>
+              <div class="hero-image hero-image-small"><img src="https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?auto=format&fit=crop&w=500&q=80" alt="Warm, thoughtfully made home goods" /></div>
+              <div class="hero-stamp"><span>MADE<br />NEAR<br />YOU</span><b>✳</b></div>
+              <div class="floating-note"><span>✦</span><div><strong>Good things, close by.</strong><small>Shop your neighborhood</small></div></div>
+            </div>
+          </div>
+        </div>
+        <section id="personalized-section" class="section personalized-section hidden" aria-labelledby="personalized-heading">
+          <div class="section-heading products-heading"><div><div class="eyebrow muted-eyebrow">A LITTLE MORE OF WHAT YOU LOVE</div><h2 id="personalized-heading">Picked <em>for you.</em></h2><p>Local finds shaped by what you browse, save, and order.</p></div></div>
+          <div id="personalized-products" class="product-grid"></div>
+        </section>
+        <section class="section category-section" id="category-list-section">
+          <div class="section-heading"><div><div class="eyebrow muted-eyebrow">A LITTLE BIT OF EVERYTHING</div><h2>Shop by <em>category</em></h2></div><button class="text-link" id="all-categories">View all categories <span>→</span></button></div>
+          <div class="category-cards" id="category-cards"></div>
+        </section>
+        <div class="category-page-back"><a href="/">← All categories</a></div>
+        <section class="section nearby-shops-section" id="nearby-shops-section" aria-labelledby="nearby-shops-heading">
+          <div class="section-heading products-heading"><div><div class="eyebrow muted-eyebrow">GOOD THINGS, RIGHT AROUND YOU</div><h2 id="nearby-shops-heading">Find a shop <em>nearby.</em></h2><p>Explore approved local shops that have shared their map location.</p></div><button class="button button-light map-action" id="locate-shops-button" type="button">Use my location <span>⌖</span></button></div>
+          <p class="map-status" id="nearby-shops-status" role="status">Loading local shops…</p>
+          <div class="map-container nearby-shop-map" id="nearby-shops-map" role="region" aria-label="Map of nearby local shops"></div>
+          <p class="map-attribution-note">Map tiles © OpenStreetMap contributors. Your location is only used when you choose “Use my location”.</p>
+        </section>
+        <section class="section products-section hidden" id="featured-section">
+          <div class="section-heading products-heading"><div><div class="eyebrow muted-eyebrow">PICKED FROM YOUR NEIGHBORHOOD</div><h2 id="product-heading">Good finds, <em>nearby.</em></h2><p id="product-subtitle">A few local favorites we think you'll love.</p></div><div class="product-controls"><label class="sr-only" for="sort-select">Sort products</label><select id="sort-select"><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="rating">Top rated</option></select><button class="view-all" id="view-all">View all <span>→</span></button></div></div>
+          <div class="product-grid" id="product-grid"></div>
+          <div class="empty-state hidden" id="empty-state"><span>⌕</span><h3>No finds just yet</h3><p>Try a different search or category.</p><button class="button button-dark" id="clear-filters">Show all products</button></div>
+        </section>
+        <section class="section order-history-section hidden" id="order-history-section" aria-labelledby="order-history-heading">
+          <div class="section-heading products-heading"><div><div class="eyebrow muted-eyebrow">YOUR LOCAL ORDERS</div><h2 id="order-history-heading">A little update <em>from your shops.</em></h2><p>Check your order status and delivery pin.</p></div></div>
+          <div class="order-history-list" id="order-history-list"></div>
+        </section>
+        <section class="local-promo">
+          <div class="promo-copy"><div class="eyebrow">A GOOD NEIGHBORHOOD GOES BOTH WAYS</div><h2>Have a shop?<br /><em>Let's get you online.</em></h2><p>Join 120+ independent sellers reaching more local customers. Setup is simple, and your first month is on us.</p><a class="button button-light" id="promo-seller-button" href="{% if request.user.is_authenticated %}{% url 'become_seller' %}{% else %}{% url 'sign_up' %}?account_type=seller&amp;next=/seller/{% endif %}">Start selling with Aapan <span>↗</span></a></div>
+          <div class="promo-art"><span>✳</span><div class="promo-image"><img src="https://images.unsplash.com/photo-1555529669-e69e7aa0ba9a?auto=format&fit=crop&w=900&q=80" alt="A welcoming neighborhood shop" /></div><div class="promo-caption">THE CORNER STORE<br /><small>EST. RIGHT HERE</small></div></div>
+        </section>
+        <section class="section promise-row"><div><span>⌖</span><strong>Truly local</strong><small>Real shops, right around you.</small></div><div><span>♡</span><strong>People first</strong><small>Every order supports a neighbor.</small></div><div><span>↗</span><strong>Easy delivery</strong><small>At your door, often today.</small></div><div><span>✳</span><strong>Thoughtfully picked</strong><small>Good things with a story.</small></div></section>
+      </section>
+      <section id="seller-view" class="seller-view {% if not show_seller_workspace %}hidden{% endif %}">
+        <div class="seller-top"><button class="text-link" id="back-to-shop">← Back to shop</button><span class="seller-status"><i></i> Seller workspace</span></div>
+        <div class="seller-welcome"><div><div class="eyebrow muted-eyebrow">YOUR LITTLE CORNER OF AAPAN</div><h1>Welcome, <em>{{ request.user.first_name|default:'neighbor' }}.</em></h1><p>{% if is_seller_approved %}Here's what's happening at {{ seller_application.shop }} today.{% else %}Your seller application is waiting for approval. You can set up your shop after we review it.{% endif %}</p></div>{% if is_seller_approved %}<button id="add-product-button" class="button button-dark">＋ Add a product</button>{% endif %}</div>
+        {% if seller_application %}
+        <section class="seller-panel seller-location-panel" aria-labelledby="seller-location-heading">
+          <div class="panel-heading"><div><h2 id="seller-location-heading">Pin your shop on the map</h2><p>{% if is_seller_approved %}Customers can find your shop at this location.{% else %}Your location becomes public after your shop is approved.{% endif %}</p></div><span class="map-coordinate" id="seller-location-label">No location saved</span></div>
+          <div class="map-container seller-shop-map" id="seller-shop-map" role="region" aria-label="Choose your shop location on a map"></div>
+          <div class="map-action-row"><button class="button button-light map-action" id="locate-seller-button" type="button">Use my location <span>⌖</span></button><button class="text-link" id="clear-seller-location" type="button">Clear pin</button><button class="button button-dark map-action" id="save-seller-location" type="button">Save shop location <span>→</span></button></div>
+          <p class="map-status" id="seller-location-status" role="status">Click the map to place your shop pin.</p>
+        </section>
+        {% endif %}
+        <div class="seller-stats"><div><span>Today's sales</span><strong>Rs. 12,450</strong><small class="positive">↑ 12.8% <i>vs. last week</i></small></div><div><span>Orders to fulfill</span><strong id="seller-order-count">08</strong><small>2 need your attention</small></div><div><span>Active products</span><strong id="seller-product-count">24</strong><small>3 running low on stock</small></div><div><span>Your rating</span><strong>4.9 <i class="rating-star">★</i></strong><small>From 128 happy customers</small></div></div>
+        <div class="seller-content"><section class="seller-panel"><div class="panel-heading"><div><h2>Recent orders</h2><p>Your newest neighborhood orders.</p></div><button class="text-link" id="orders-link">View all →</button></div><div class="orders-table-wrap"><table class="orders-table"><thead><tr><th>ORDER</th><th>CUSTOMER</th><th>ITEMS</th><th>TOTAL</th><th>STATUS</th><th>MAP</th></tr></thead><tbody id="orders-body"></tbody></table></div></section><section class="seller-panel inventory-panel"><div class="panel-heading"><div><h2>Top of the shelf</h2><p>Your most-loved products this week.</p></div><button class="text-link" id="inventory-link">Inventory →</button></div><div id="top-products"></div></section></div>
+      </section>
+      <section id="admin-view" class="seller-view {% if not show_admin_workspace %}hidden{% endif %}">
+        <div class="seller-top"><a class="text-link" id="admin-back" href="{% url 'home' %}">← Back to shop</a><span class="seller-status"><i></i> Aapan administration</span></div>
+        <div class="seller-welcome"><div><div class="eyebrow muted-eyebrow">THE NEIGHBORHOOD AT A GLANCE</div><h1>Good morning, <em>Admin.</em></h1><p>A healthier local marketplace, one shop at a time.</p></div><span class="report-period">LAST 30 DAYS <span>⌄</span></span></div>
+        <div class="seller-stats admin-stats"><div><span>Marketplace sales</span><strong>Rs. 8,42,650</strong><small class="positive">↑ 18.4% <i>vs. last month</i></small></div><div><span>Orders this month</span><strong id="admin-order-count">1,284</strong><small>Across all local shops</small></div><div><span>Active local shops</span><strong id="approved-seller-count">118</strong><small>Serving 6 neighborhoods</small></div><div><span>Needs your attention</span><strong id="pending-seller-count">03</strong><small>Seller applications</small></div></div>
+        <div class="seller-content admin-content">
+          <section class="seller-panel"><div class="panel-heading"><div><h2>Seller applications</h2><p>Meet the newest shops hoping to join Aapan.</p></div><span class="admin-count">3 pending</span></div><div class="orders-table-wrap"><table class="orders-table"><thead><tr><th>SHOP</th><th>OWNER</th><th>CATEGORY</th><th>APPLIED</th><th>STATUS</th><th></th></tr></thead><tbody id="seller-approval-list"></tbody></table></div></section>
+          <section class="seller-panel"><div class="panel-heading"><div><h2>Neighborhood pulse</h2><p>What people are shopping for.</p></div><span class="report-period">THIS MONTH</span></div><div class="pulse-list"><div><span>Groceries</span><i><b style="width:82%"></b></i><strong>32%</strong></div><div><span>Home &amp; Living</span><i><b style="width:64%"></b></i><strong>24%</strong></div><div><span>Fashion</span><i><b style="width:48%"></b></i><strong>18%</strong></div><div><span>Gifts &amp; crafts</span><i><b style="width:38%"></b></i><strong>14%</strong></div><div class="pulse-footnote">The small things add up. Every order keeps a local shop going.</div></div></section>
+          <section class="seller-panel complaints-panel"><div class="panel-heading"><div><h2>Customer care</h2><p>A little help goes a long way.</p></div><span class="admin-count" id="open-complaint-count">2 open</span></div><div id="complaint-list"></div></section>
+          <section class="seller-panel admin-orders"><div class="panel-heading"><div><h2>Marketplace orders</h2><p>Latest activity across neighborhood shops.</p></div><span class="report-period">LIVE</span></div><div class="orders-table-wrap"><table class="orders-table"><thead><tr><th>ORDER</th><th>CUSTOMER</th><th>SELLER</th><th>TOTAL</th><th>STATUS</th></tr></thead><tbody id="admin-orders-body"></tbody></table></div></section>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer"><a class="brand footer-brand" href="#"><span class="brand-mark">a</span><span>aapan<span class="brand-period">.</span></span></a><span>Good things, close by.</span><span>Made for neighborhoods in Nepal <b>♥</b></span></footer>
+    <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+      <button id="mobile-home" class="mobile-tab active"><span>⌂</span><small>Home</small></button>
+      <button id="mobile-categories" class="mobile-tab"><span>▦</span><small>Categories</small></button>
+      <button id="mobile-cart" class="mobile-tab mobile-tab-cart"><span><svg class="ui-icon cart-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="21" r="1.25" /><circle cx="19" cy="21" r="1.25" /><path d="M2 3h2l2.7 12.2a2 2 0 0 0 2 1.6h9.5a2 2 0 0 0 2-1.6L22 8H5" /></svg><i id="mobile-cart-count">0</i></span><small>Cart</small></button>
+      <button id="mobile-wishlist" class="mobile-tab"><span><svg class="ui-icon heart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z" /></svg></span><small>Saved</small></button>
+      <a id="mobile-account" class="mobile-tab" href="{% if request.user.is_authenticated %}{% url 'account_profile' %}{% else %}{% url 'sign_in' %}{% endif %}"><span>♙</span><small>Account</small></a>
+    </nav>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="overlay hidden" id="overlay"></div>
+    <aside class="drawer hidden" id="cart-drawer" aria-label="Your cart">
+      <div class="drawer-header"><div><span class="eyebrow muted-eyebrow">YOUR NEIGHBORHOOD HAUL</span><h2>Your cart <span id="drawer-item-count">(0)</span></h2></div><button class="close-button" data-close aria-label="Close cart">×</button></div>
+      <div class="drawer-body" id="cart-items"></div>
+      <div class="drawer-footer" id="cart-footer"><div class="delivery-progress"><div><span>You're <b id="free-delivery-remaining">Rs. 2,000</b> away from free delivery</span><span>✦</span></div><i><b id="delivery-progress-bar"></b></i></div><div class="subtotal-row"><span>Subtotal</span><strong id="cart-subtotal">Rs. 0</strong></div><p class="shipping-note">Delivery calculated at checkout.</p><button class="button button-dark checkout-button" id="checkout-button">Continue to checkout <span>→</span></button><button class="continue-shopping" data-close>Keep looking around</button></div>
+    </aside>
+    <section class="modal hidden" id="checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkout-title">
+      <div class="modal-header"><div><span class="eyebrow muted-eyebrow">JUST A FEW MORE THINGS</span><h2 id="checkout-title">Make it yours.</h2></div><button class="close-button" data-close aria-label="Close checkout">×</button></div>
+      <form id="checkout-form" class="checkout-form"><div class="form-grid"><label>Full name<input name="name" required placeholder="e.g. Asha Shrestha" /></label><label>Phone number<input name="phone" required inputmode="tel" pattern="[0-9]{7,15}" placeholder="e.g. 9812345678" /></label><label class="full-field">Delivery address<input name="address" required placeholder="Street, neighborhood, landmark" /></label><label>City / area<select name="city" required><option value="">Choose your area</option><option>Kathmandu</option><option>Lalitpur</option><option>Bhaktapur</option></select></label><label>Payment method<select name="payment"><option>Cash on delivery</option><option disabled>Digital wallet — coming soon</option></select></label><div class="delivery-map-field full-field"><div class="map-field-heading"><strong>Drop-off pin <span>(optional)</span></strong><span>Help your local shop find you</span></div><div class="map-action-row"><button class="text-link" id="locate-delivery-button" type="button">Use my location</button><button class="text-link" id="clear-delivery-location" type="button">Clear pin</button></div><div class="map-container delivery-map" id="delivery-map" role="region" aria-label="Choose your delivery location"></div><input type="hidden" name="deliveryLatitude" id="delivery-latitude" /><input type="hidden" name="deliveryLongitude" id="delivery-longitude" /><p class="map-status" id="delivery-location-status" role="status">Click the map or choose “Use my location” to add an optional delivery pin.</p></div></div><div class="checkout-summary"><span>Order total</span><strong id="checkout-total">Rs. 0</strong></div><button class="button button-dark checkout-button" type="submit">Place order · Cash on delivery <span>→</span></button><p class="secure-note">♡ Your order supports independent local shops.</p></form>
+    </section>
+    <section class="modal product-modal hidden" id="product-modal" role="dialog" aria-modal="true"></section>
+    <section class="modal add-modal hidden" id="add-modal" role="dialog" aria-modal="true" aria-labelledby="add-title"><div class="modal-header"><div><span class="eyebrow muted-eyebrow">MAKE ROOM FOR SOMETHING GOOD</span><h2 id="add-title">Add a product.</h2></div><button class="close-button" data-close aria-label="Close">×</button></div><form id="add-product-form" class="checkout-form"><div class="form-grid"><label class="full-field">Product name<input name="name" required placeholder="e.g. Handwoven cotton tote" /></label><label>Category<select name="category"><option>Home &amp; Living</option><option>Groceries</option><option>Fashion</option><option>Beauty</option><option>Electronics</option><option>Gifts</option></select></label><label>Price (Rs.)<input name="price" type="number" min="1" required placeholder="1200" /></label><label>Stock quantity<input name="stock" type="number" min="0" required placeholder="10" /></label></div><button class="button button-dark checkout-button" type="submit">Add to your shop <span>→</span></button></form></section>
+    <section class="modal order-modal hidden" id="order-modal" role="dialog" aria-modal="true" aria-labelledby="order-title"></section>
+    <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script defer src="{% static 'aapan/app.js' %}"></script>
+    <script defer src="{% static 'aapan/auth.js' %}"></script>
+  </body>
+</html>

@@ -1,0 +1,17 @@
+{% extends "authentication/base.html" %}
+
+{% block title %}Bring your shop to Aapan{% endblock %}
+
+{% block content %}
+<div class="auth-eyebrow">A GOOD NEIGHBORHOOD GOES BOTH WAYS</div>
+<h2>Bring your shop online</h2>
+<p class="auth-intro">Tell us a little about your shop. We review every application before products can be listed.</p>
+<form method="post" class="auth-form" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="field-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="auth-field">{{ form.shop_name.label_tag }}{{ form.shop_name }}{% if form.shop_name.errors %}<div class="field-errors" role="alert">{{ form.shop_name.errors }}</div>{% endif %}</div>
+  <div class="auth-field">{{ form.shop_category.label_tag }}{{ form.shop_category }}{% if form.shop_category.errors %}<div class="field-errors" role="alert">{{ form.shop_category.errors }}</div>{% endif %}</div>
+  <button class="button button-dark auth-submit" type="submit">Submit shop for review <span>→</span></button>
+</form>
+<p class="auth-switch"><a href="{% url 'account_profile' %}">Back to your account</a></p>
+{% endblock %}

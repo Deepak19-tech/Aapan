@@ -1,0 +1,21 @@
+{% extends "authentication/base.html" %}
+
+{% block title %}Your account{% endblock %}
+
+{% block content %}
+<div class="auth-eyebrow">YOUR AAPAN ACCOUNT</div>
+<h2>Hello, {{ request.user.first_name|default:request.user.email }}</h2>
+<p class="auth-intro">Manage your local shopping account and keep supporting neighborhood businesses.</p>
+<dl class="profile-details">
+  <div><dt>Email</dt><dd>{{ request.user.email }}</dd></div>
+  <div><dt>Account</dt><dd>{{ profile.get_account_type_display|default:"Customer" }}</dd></div>
+  {% if profile.phone %}<div><dt>Phone</dt><dd>{{ profile.phone }}</dd></div>{% endif %}
+  {% if seller_application %}<div><dt>Shop</dt><dd>{{ seller_application.shop }}</dd></div><div><dt>Seller status</dt><dd>{{ seller_application.status }}</dd></div>{% endif %}
+</dl>
+<div class="profile-actions">
+  {% if seller_application %}<a class="button button-dark auth-submit" href="{% url 'seller_dashboard' %}">Open seller workspace <span>→</span></a>
+  {% else %}<a class="button button-dark auth-submit" href="{% url 'become_seller' %}">Start selling on Aapan <span>→</span></a>{% endif %}
+  <a class="profile-secondary-link" href="{% url 'home' %}">Continue shopping</a>
+  <form method="post" action="{% url 'sign_out' %}">{% csrf_token %}<button class="profile-signout" type="submit">Sign out</button></form>
+</div>
+{% endblock %}

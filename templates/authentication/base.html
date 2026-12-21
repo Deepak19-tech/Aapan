@@ -1,0 +1,40 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f7f2">
+    <title>{% block title %}Your Aapan account{% endblock %} · Aapan</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'aapan/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'aapan/auth.css' %}">
+  </head>
+  <body class="auth-page">
+    <header class="auth-topbar">
+      <a class="brand" href="{% url 'home' %}" aria-label="Aapan home">
+        <span class="brand-mark">a</span><span>aapan<span class="brand-period">.</span></span>
+      </a>
+      <a class="auth-home-link" href="{% url 'home' %}">Back to shopping</a>
+    </header>
+    <main class="auth-layout">
+      <aside class="auth-story">
+        <div class="eyebrow">GOOD THINGS, CLOSE BY</div>
+        <h1>Find your kind<br>of <em>local.</em></h1>
+        <p>Discover neighborhood shops, thoughtful finds, and the people behind them.</p>
+        <div class="auth-story-note"><span>✦</span> Every order supports a local business.</div>
+      </aside>
+      <section class="auth-card">
+        {% if messages %}
+          <div class="auth-messages">
+            {% for message in messages %}<p class="auth-message {{ message.tags }}">{{ message }}</p>{% endfor %}
+          </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+      </section>
+    </main>
+    <script src="{% static 'aapan/auth.js' %}" defer></script>
+  </body>
+</html>

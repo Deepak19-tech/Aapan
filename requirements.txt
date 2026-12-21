@@ -1,0 +1,7 @@
+Django>=6.0,<6.1
+django-allauth[socialaccount]>=65,<66
+dj-database-url>=2.3,<4
+django-redis>=5.4,<7
+PyJWT[crypto]>=2.10,<3
+psycopg[binary]>=3.2,<4
+whitenoise>=6.9,<7

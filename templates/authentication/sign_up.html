@@ -1,0 +1,62 @@
+{% extends "authentication/base.html" %}
+
+{% block title %}Create an account{% endblock %}
+
+{% block content %}
+<div class="auth-eyebrow">A LITTLE CLOSER TO YOUR NEIGHBORHOOD</div>
+<h2>Create your account</h2>
+<p class="auth-intro">Join Aapan to order from local shops or bring your own shop online.</p>
+
+<form class="social-auth-form" method="post" action="{% url 'begin_social_login' 'google' %}" data-social-form>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next_url }}">
+  <input type="hidden" name="account_type" value="{{ form.account_type.value|default:'customer' }}" data-social-role>
+  <input type="hidden" name="shop_name" data-social-shop>
+  <input type="hidden" name="shop_category" data-social-category>
+  <button class="social-button" type="submit" {% if not social_providers.google %}disabled title="Google OAuth needs application credentials"{% endif %}>
+    <span class="google-mark" aria-hidden="true">G</span>
+    {% if social_providers.google %}Continue with Google{% else %}Google sign-up · setup needed{% endif %}
+  </button>
+</form>
+<form class="social-auth-form" method="post" action="{% url 'begin_social_login' 'apple' %}" data-social-form>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next_url }}">
+  <input type="hidden" name="account_type" value="{{ form.account_type.value|default:'customer' }}" data-social-role>
+  <input type="hidden" name="shop_name" data-social-shop>
+  <input type="hidden" name="shop_category" data-social-category>
+  <button class="social-button apple-button" type="submit" {% if not social_providers.apple %}disabled title="Apple OAuth needs application credentials"{% endif %}>
+    <span aria-hidden="true">●</span>
+    {% if social_providers.apple %}Continue with Apple{% else %}Apple sign-up · setup needed{% endif %}
+  </button>
+</form>
+
+<div class="auth-divider"><span>or sign up with email</span></div>
+<form method="post" class="auth-form" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next_url }}">
+  {% if form.non_field_errors %}<div class="field-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  <fieldset class="account-type-field">
+    <legend>{{ form.account_type.label }}</legend>
+    {{ form.account_type }}
+    {% if form.account_type.errors %}<div class="field-errors" role="alert">{{ form.account_type.errors }}</div>{% endif %}
+  </fieldset>
+  <div class="auth-form-grid">
+    <div class="auth-field">{{ form.first_name.label_tag }}{{ form.first_name }}{% if form.first_name.errors %}<div class="field-errors" role="alert">{{ form.first_name.errors }}</div>{% endif %}</div>
+    <div class="auth-field">{{ form.last_name.label_tag }}{{ form.last_name }}{% if form.last_name.errors %}<div class="field-errors" role="alert">{{ form.last_name.errors }}</div>{% endif %}</div>
+    <div class="auth-field full-field">{{ form.email.label_tag }}{{ form.email }}{% if form.email.errors %}<div class="field-errors" role="alert">{{ form.email.errors }}</div>{% endif %}</div>
+    <div class="auth-field full-field">{{ form.phone.label_tag }}{{ form.phone }}{% if form.phone.errors %}<div class="field-errors" role="alert">{{ form.phone.errors }}</div>{% endif %}<small>Include your country code if you are outside Nepal.</small></div>
+  </div>
+  <div class="seller-fields" data-seller-fields>
+    <div class="auth-field">{{ form.shop_name.label_tag }}{{ form.shop_name }}{% if form.shop_name.errors %}<div class="field-errors" role="alert">{{ form.shop_name.errors }}</div>{% endif %}</div>
+    <div class="auth-field">{{ form.shop_category.label_tag }}{{ form.shop_category }}{% if form.shop_category.errors %}<div class="field-errors" role="alert">{{ form.shop_category.errors }}</div>{% endif %}</div>
+    <p class="seller-review-note">Seller accounts are reviewed before products can be listed.</p>
+  </div>
+  <div class="auth-form-grid">
+    <div class="auth-field">{{ form.password1.label_tag }}{{ form.password1 }}{% if form.password1.errors %}<div class="field-errors" role="alert">{{ form.password1.errors }}</div>{% endif %}</div>
+    <div class="auth-field">{{ form.password2.label_tag }}{{ form.password2 }}{% if form.password2.errors %}<div class="field-errors" role="alert">{{ form.password2.errors }}</div>{% endif %}</div>
+  </div>
+  <p class="password-help">Use at least 8 characters and avoid common or easily guessed passwords.</p>
+  <button class="button button-dark auth-submit" type="submit">Create account <span>→</span></button>
+</form>
+<p class="auth-switch">Already have an account? <a href="{% url 'sign_in' %}{% if next_url %}?next={{ next_url|urlencode }}{% endif %}">Sign in</a></p>
+{% endblock %}
